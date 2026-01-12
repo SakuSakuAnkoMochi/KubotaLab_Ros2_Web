@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <!-- <script src="https://static.robotwebtools.org/EventEmitter2/current/eventemitter2.min.js"></script> -->
+    <!-- <script type="text/javascript" src="roslib.min.js"></script>-->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/roslibjs/0.20.0/roslib.min.js"></script>
+</head>
+
+<body>
+    <p><img id="image_sub" /></p>
+    <hr />
+
+    <p>Connection: <span id="status" style="font-weight: bold;">N/A</span></p>
+    <div style="position: relative;">
+        <canvas id="layer1" style="position: absolute; left: 0; top: 0;" width="640" height="480"></canvas>
+        <canvas id="layer2" style="position: absolute; left: 0; top: 0;" width="640" height="480"></canvas>
+        <canvas id="layer3" style="position: absolute; left: 0; top: 0;" width="640" height="480"></canvas>
+    </div>
+    <style>
+        #canvas {
+            border: 1px solid black;
+        }
+    </style>
+    <script>
+        // Create ros object to communicate over your Rosbridge connection
+        const ros = new ROSLIB.Ros({
+            url: 'ws://localhost:9090',
+            options: {
+                ros_domain_id: '39' // ROS_DOMAIN_IDを設定する
+            }
+        });
+
+        // When the Rosbridge server connects, fill the span with id "status" with "successful"
+        ros.on("connection", () => {
+            document.getElementById("status").innerHTML = "successful";
+            console.log('Connected to ROSBridge WebSocket server.');
+        });
+
+        // When the Rosbridge server experiences an error, fill the "status" span with the returned error
+        ros.on('error', function (error) {
+            console.log('Error connecting to ROSBridge WebSocket server: ', error);
+        });
+
+        // When the Rosbridge server shuts down, fill the "status" span with "closed"
+        ros.on('close', function () {
+            console.log('Connection to ROSBridge WebSocket server closed.');
+        });
+
+        // var image = new ROSLIB.Topic({
+        //   ros : ros,
+        //   name : '/color/image_raw/compressed',
+        //   messageType : 'sensor_msgs/CompressedImage'
+        // });
+
+        // image.subscribe(function(message) {
+        //   console.log('Received image');
+        //   var data = "data:image/png;base64," + message.data;
+        //   document.getElementById('image_sub').setAttribute('src', data); 
+        // });
+
+        const laser = new ROSLIB.Topic({
+            ros: ros,
+            name: '/scan',
+            messageType: 'sensor_msgs/LaserScan'
+        });
+
+        const map = new ROSLIB.Topic({
+            ros: ros,
+            name: '/map',
+            messageType: 'nav_msgs/OccupancyGrid'
+        });
+
+        const tfTopic = new ROSLIB.Topic({
+            ros: ros,
+            name: '/tf',
+            messageType: 'tf2_msgs/TFMessage'
+        });
+
+        const tfStaticTopic = new ROSLIB.Topic({
+            ros: ros,
+            name: '/tf_static',
+            messageType: 'tf2_msgs/TFMessage'
+        });
+        const odometryTopic = new ROSLIB.Topic({
+            ros: ros,
+            name: '/Odometry',
+            messageType: 'nav_msgs/Odometry'
+        });
+
+        const fixedFrame = 'map';
+
+        const tfGraph = new Map();
+
+        let mapInfo = null;
+        let mapRenderInfo = null;
+        let laserFrameId = null;
+        let laserTransform = null;
+        let mapWarned = false;
+        let transformWarned = false;
+
+        odometryTopic.subscribe(function (message) {
+            const canvas = document.getElementById('layer3');
+            const context = canvas.getContext('2d');
+
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            const canvasPoint = projectToCanvas({ x: message.pose.pose.position.x, y: message.pose.pose.position.y });
+            if (canvasPoint) {
+                context.fillStyle = 'blue';
+                context.fillRect(canvasPoint.x - 1, canvasPoint.y - 1, 3, 3);
+                //context.fillRect(message.pose.pose.position.x - 1, message.pose.pose.position.y - 1, 2, 2);
+            }
+        });
+    </script>
+    <script src="js/Quaternion.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/tf.js"></script>
+    <script src="js/laser.js"></script>
+
+</body>
+
+</html>
