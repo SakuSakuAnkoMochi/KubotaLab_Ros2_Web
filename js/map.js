@@ -32,8 +32,8 @@ map.subscribe(function (message) {
     const offsetY = (canvas.height - height * scale) / 2;
 
     context.save();
-    context.translate(offsetX, offsetY);
-    context.scale(scale, scale);
+    context.translate(offsetX, offsetY + height * scale);
+    context.scale(scale, -1*scale);
     context.drawImage(imageCanvas, 0, 0);
     context.restore();
 

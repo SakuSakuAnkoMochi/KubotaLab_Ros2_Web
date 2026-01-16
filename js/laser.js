@@ -59,8 +59,8 @@ const projectToCanvas = (point) => {
         return null;
     }
 
-    const pixelX = cellX + 0.5; // align with cell center
-    const pixelY = mapInfo.height - cellY - 0.5;
+    const pixelX = cellX; // align with cell center
+    const pixelY = mapInfo.height - cellY;
 
     return {
         x: mapRenderInfo.offsetX + pixelX * mapRenderInfo.scale,
